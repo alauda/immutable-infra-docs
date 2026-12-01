@@ -38,7 +38,6 @@ Like workload clusters, the `global` cluster on Immutable Infrastructure follows
 
 - The `global` cluster has completed Phase 1 (Distribution Version upgrade).
 - An etcd backup of the `global` cluster has been taken and verified.
-- On Huawei DCS, VMware vSphere, and Huawei Cloud Stack, the `global-sa` and `global-proxy` Secrets match the control plane nodes. See [Step 1](#check-sa-and-front-proxy-secrets).
 - The target row in [OS Support Matrix](../overview/os-support-matrix.mdx) is available, and its Kubernetes version, CoreDNS tag, etcd tag, and Kube-OVN chart are staged, together with the Alauda OS image published for that release.
 - The previous machine templates and bootstrap templates are retained until Phase 2 is verified.
 - A maintenance window plan that accounts for rolling control plane replacement.
@@ -54,7 +53,7 @@ After installation, the Cluster API controllers that manage the `global` cluster
 
 ### Step 1 — Check the ServiceAccount and Front Proxy Secrets \{#check-sa-and-front-proxy-secrets}
 
-On Huawei DCS, VMware vSphere, and Huawei Cloud Stack, a replacement control plane node takes its ServiceAccount signing key and front-proxy CA from the `global-sa` and `global-proxy` Secrets, not from the node it replaces. A `global` cluster installed with ACP v4.3.0 has Secrets that do not match its nodes, and its rollout stops after the first control plane node is replaced. Before Step 4, follow [Checking the global ServiceAccount and Front Proxy Secrets](../how-to/check-global-sa-proxy-secrets.mdx) on the `global` cluster, and in a DR pair on each `global` cluster. Bare Metal skips this step.
+On Huawei DCS, VMware vSphere, and Huawei Cloud Stack, a replacement control plane node takes its ServiceAccount signing key and front-proxy CA from the `global-sa` and `global-proxy` Secrets, not from the node it replaces. A `global` cluster installed with ACP v4.3.0 has Secrets that do not match its nodes, and its rollout stops after the first control plane node is replaced. Follow [Checking the global ServiceAccount and Front Proxy Secrets](../how-to/check-global-sa-proxy-secrets.mdx) on the `global` cluster, and in a DR pair on each `global` cluster. Bare Metal skips this step.
 
 ### Step 2 — Upgrade Kube-OVN
 
