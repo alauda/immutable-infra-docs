@@ -41,6 +41,7 @@ The following prerequisites apply to every provider:
 - IP and hostname planning for the `global` control plane and worker nodes. See [Infrastructure Resources](../infrastructure/index.mdx) for the resource model used by each provider.
 - A stable Kubernetes API endpoint for the `global` cluster. Select and validate the provider-specific endpoint mode in [Plan the Control Plane Endpoint](../how-to/control-plane-endpoint.mdx) before you create the cluster.
 - A platform access address, registry address, and Pod and Service CIDR ranges.
+- For Bare Metal, a bootstrap Registry that allows anonymous pull. An external Registry that requires authentication to pull is not supported; see [Step 2 — Create the Bootstrap Cluster](#create-bootstrap-cluster).
 - For x86_64 nodes that use ACP-provided Alauda OS images, the underlying CPUs must support the `x86-64-v2` ISA baseline. See [OS Support Matrix](../overview/os-support-matrix.mdx).
 
 <Directive type="warning" title="Naming Convention (Required)">
@@ -166,9 +167,15 @@ Keep the Registry formats distinct:
 
 The `/v2/` segment belongs only to Registry HTTP API requests. Do not add it to image references, the `cpaas.io/registry-address` annotation, or AppRelease `repoURL`.
 
-### Step 2 — Create the Bootstrap Cluster
+### Step 2 — Create the Bootstrap Cluster \{#create-bootstrap-cluster}
 
 Run the bootstrap script provided by the Core Package with Bash. This brings up a temporary KIND-based bootstrap cluster named `minialauda` on the bootstrap node — the temporary Cluster API management cluster used only to provision the `global` cluster. After it completes, make the matching `kubectl` client from the bootstrap control-plane container available on the bootstrap node and configure the exported kubeconfig.
+
+<Directive type="warning" title="Bare Metal: Bootstrap Registry Must Allow Anonymous Pull">
+  On Bare Metal, the bootstrap Registry must allow anonymous pull. The embedded bootstrap Registry that `setup.sh` creates does, with or without a username and password. An external Registry that requires authentication to pull is not supported.
+
+  If the Registry rejects anonymous pulls, the `SeedImage` build in Step 5 fails, and the `SeedImage` stays at `SeedImageReady=False` with reason `SeedImageBuildFailure`.
+</Directive>
 
 ```shell
 mkdir -p /root/cpaas-install
@@ -666,7 +673,7 @@ for repo in baremetal-base-image baremetal-base-image-iso; do
 done
 ```
 
-If the bootstrap Registry requires authentication, pass its credentials to both commands with `-u <username>:<password>`. Keep the images in the `bare-metal-os` namespace: [Upload the base image to the global Registry](#upload-os-images-to-global-registry) pushes them again after installation.
+If the bootstrap Registry requires authentication to push, pass its credentials to `ctr images push` with `-u <username>:<password>`. Keep the images in the `bare-metal-os` namespace: [Upload the base image to the global Registry](#upload-os-images-to-global-registry) pushes them again after installation.
 
 Create and apply the AppRelease resources for the Kubeadm provider and the Bare Metal provider.
 
