@@ -41,6 +41,7 @@ The following prerequisites apply to every provider:
 - IP and hostname planning for the `global` control plane and worker nodes. See [Infrastructure Resources](../infrastructure/index.mdx) for the resource model used by each provider.
 - A stable Kubernetes API endpoint for the `global` cluster. Select and validate the provider-specific endpoint mode in [Plan the Control Plane Endpoint](../how-to/control-plane-endpoint.mdx) before you create the cluster.
 - A platform access address, registry address, and Pod and Service CIDR ranges.
+- For Bare Metal, a Registry that allows anonymous pull of the Alauda OS images. An external Registry that requires authentication to pull is not supported; see the Bare Metal warning in Step 2.
 - For x86_64 nodes that use ACP-provided Alauda OS images, the underlying CPUs must support the `x86-64-v2` ISA baseline. See [OS Support Matrix](../overview/os-support-matrix.mdx).
 
 <Directive type="warning" title="Naming Convention (Required)">
@@ -191,6 +192,12 @@ kubectl get nodes
 The bootstrap script provisions an embedded registry, the Cluster API control plane, and the installer components that drive the `global` cluster installation.
 
 By default, the embedded bootstrap Registry is anonymous and no `global-registry-auth` Secret is created. If you configured both a Registry username and password during bootstrap setup, `setup.sh` creates that Secret in `cpaas-system`.
+
+<Directive type="warning" title="Bare Metal: External Registry Must Allow Anonymous Pull">
+  A Bare Metal `global` installation does not support an external Registry that requires authentication to pull images. If you run `setup.sh` against an external Registry, that Registry must allow anonymous pull; requiring credentials only for push is supported. The embedded bootstrap Registry is not affected: it allows anonymous pull of the `tkestack` repositories that hold the Alauda OS images, also when you configure a username and password for it.
+
+  The `global-registry-auth` Secret is used only by the kubelet when it pulls container images. Two Bare Metal steps pull the Alauda OS images without any Registry credential: the `SeedImage` build Pod runs `elemental pull-image` to fetch `baremetal-base-image-iso`, and each host runs `elemental upgrade` to fetch `baremetal-base-image` when it is reprovisioned into a `global` node. If the Registry rejects anonymous pulls, the `baseiso` init container of the build Pod fails with `UNAUTHORIZED: authentication required`, the `SeedImage` stays at `SeedImageReady=False` with reason `SeedImageBuildFailure`, and no `global` host can be provisioned.
+</Directive>
 
 ### Step 3 — Upload and Install Provider Packages
 
@@ -666,7 +673,7 @@ for repo in baremetal-base-image baremetal-base-image-iso; do
 done
 ```
 
-If the bootstrap Registry requires authentication, pass its credentials to both commands with `-u <username>:<password>`. Keep the images in the `bare-metal-os` namespace: [Upload the base image to the global Registry](#upload-os-images-to-global-registry) pushes them again after installation.
+If the bootstrap Registry requires authentication to push, pass its credentials to `ctr images push` with `-u <username>:<password>`. Run `curl` without credentials: it confirms that the Registry allows anonymous pull, and it must list `${OS_IMAGE_TAG}` for both images. A response with `UNAUTHORIZED` means the Registry rejects anonymous pulls, which Bare Metal does not support; see the Bare Metal warning in Step 2. Keep the images in the `bare-metal-os` namespace: [Upload the base image to the global Registry](#upload-os-images-to-global-registry) pushes them again after installation.
 
 Create and apply the AppRelease resources for the Kubeadm provider and the Bare Metal provider.
 
