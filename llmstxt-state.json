@@ -566,11 +566,11 @@
       "updated_at": "2026-10-26T07:33:39Z"
     },
     "docs/en/create-cluster/huawei-dcs.mdx": {
-      "sha256": "87c271d5fc877e78dc7b25b4a270849cd63a953be5711371c2c97964663fa92c",
-      "size": 57624,
-      "description": "Creating Kubernetes clusters on Huawei DCS through the web UI and YAML manifests. Covers prerequisites (provider plugins, VM template, DCS API and Ignition ISO upload connectivity, workload-cluster image registry, and planning node labels, annotations, and taints for node pools), the control plane endpoint modes - an external LoadBalancer VIP (an IP address; domain names are not supported for the cluster endpoint) or DCS Provider `v1.0.22+` with ACP `v4.4+` Self-built VIP with its IPv4 VIP/VRID/interface constraints - workload cluster naming (never `global` or the `global-` prefix), resolving placeholder values from the `global` cluster and magic tokens, persistent disks and additional NICs, DRS control-plane HA, bootstrap and `alive` verification, single-control-plane behavior, required Cluster annotations, how the encryption provider configuration is delivered, and troubleshooting.",
+      "sha256": "1cb14e6f79d19544ee15ba76f08457de51fea3089fd5e6d9e1b66a73ebe69f7d",
+      "size": 61639,
+      "description": "Creating Kubernetes clusters on Huawei DCS through the web UI and YAML manifests. Covers prerequisites (provider plugins, VM template, DCS API and Ignition ISO upload connectivity, workload-cluster image registry, and planning node labels, annotations, and taints for node pools), the control plane endpoint modes - an external LoadBalancer VIP (an IP address; domain names are not supported for the cluster endpoint) or DCS Provider `v1.0.22+` with ACP `v4.4+` Self-built VIP with its IPv4 VIP/VRID/interface constraints - workload cluster naming (never `global` or the `global-` prefix), resolving placeholder values from the `global` cluster and magic tokens, persistent disks and additional NICs, DRS control-plane HA, bootstrap and `alive` verification, single-control-plane behavior, required Cluster annotations, how the encryption provider configuration is delivered, and troubleshooting, including the roughly 10-minute kubeadm preflight wait on control plane nodes for the unused `pause:3.10.1` image on networks that silently drop outbound traffic, and its two mitigations.",
       "generation_method": "ai_agent_reading",
-      "updated_at": "2026-10-26T07:33:39Z"
+      "updated_at": "2026-12-01T02:50:20Z"
     },
     "docs/en/create-cluster/index.mdx": {
       "sha256": "8dc52cc209252f9d6399633850e5e13865b79c2ec7dbcd114cbddd454bd1fa5a",
