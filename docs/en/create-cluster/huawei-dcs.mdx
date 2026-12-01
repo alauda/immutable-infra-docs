@@ -9,8 +9,6 @@ queries:
   - dcs cluster creation guide
   - workload cluster naming cluster-name not global
   - dcs self-built vip control plane endpoint
-  - dcs control plane node kubeadm preflight waits 10 minutes
-  - kubeadm pause 3.10.1 image pull i/o timeout air-gapped
 ---
 
 # Creating Clusters on Huawei DCS
@@ -1017,56 +1015,4 @@ After creating a cluster:
 
 If the cluster reaches `Provisioned` but never becomes Ready — for example, workload nodes stay `NotReady` because the CNI is not deployed — see [Troubleshoot a Workload Cluster Stuck in Provisioned](../how-to/troubleshoot-cluster-not-ready.mdx).
 
-### Control Plane Node Waits About 10 Minutes in kubeadm Preflight \{#kubeadm-preflight-pause-image-wait}
-
-**Symptoms**
-
-On a network without Internet access:
-
-- Each time a control plane node is bootstrapped — at cluster creation, scale-out, rolling upgrade, or machine replacement, on the `global` cluster as well as on workload clusters — the node stays `NotReady` for about 10 minutes before kubelet starts. It then joins and works normally. Worker nodes are not affected.
-- On the node, `systemd-analyze blame` reports `kubeadm.service` at about 10 minutes.
-- `journalctl -u kubeadm.service -b` shows `[preflight] Pulling images required for setting up a Kubernetes cluster`, followed about 10 minutes later by a warning similar to:
-
-  ```text
-  [WARNING ImagePull]: failed to pull image cloud.alauda.io/alauda/pause:3.10.1: ... dial tcp <address>:443: i/o timeout
-  ```
-
-**Cause**
-
-During `kubeadm init` and control plane `kubeadm join`, kubeadm pre-pulls the images it lists for the cluster's Kubernetes version, including its own default `pause` tag. For Kubernetes 1.34 and 1.35 that tag is `3.10.1`. The Alauda OS image preloads `pause:3.10` instead (see the [OS Support Matrix](../overview/os-support-matrix.mdx)), and containerd runs Pod sandboxes from that preloaded image, so `pause:3.10.1` is never used. Because it is not on the node, however, kubeadm tries to pull it from `cloud.alauda.io`.
-
-When the node's DNS resolves `cloud.alauda.io` but outbound traffic is silently dropped — no TCP reset and no ICMP unreachable — that pull waits for its full timeout. DCS Provider runs kubeadm with `--ignore-preflight-errors=ImagePull`, which turns the failure into a warning but does not skip the pull. Where the name does not resolve, or the connection is rejected, the pull fails within a second and there is no visible delay.
-
-**Diagnose**
-
-On the affected node, compare the `pause` image kubeadm expects with the one the node holds:
-
-```bash
-kubeadm config images list --kubernetes-version <kubernetes-version> \
-  --image-repository cloud.alauda.io/alauda | grep pause
-crictl images | grep pause
-```
-
-This pattern applies when the first command prints `pause:3.10.1` and the second lists only tag `3.10`. The wait does not break anything: once the pull times out, the node finishes bootstrapping. The cost is the time, which adds up across control plane nodes during cluster creation and rolling upgrades.
-
-**Mitigate**
-
-Use either of the following:
-
-- **Make the failed pull return immediately.** Ensure that the DNS servers used by the nodes do not resolve `cloud.alauda.io`, or that the firewall rejects outbound connections to it instead of dropping them. No manifest change is needed.
-- **Skip kubeadm's pre-pull.** Set `imagePullPolicy: Never` under both `initConfiguration.nodeRegistration` and `joinConfiguration.nodeRegistration` in the `KubeadmControlPlane`:
-
-  ```yaml
-  spec:
-    kubeadmConfigSpec:
-      initConfiguration:
-        nodeRegistration:
-          imagePullPolicy: Never
-      joinConfiguration:
-        nodeRegistration:
-          imagePullPolicy: Never
-  ```
-
-  This field controls only kubeadm's preflight pre-pull; it is not a kubelet setting. kubeadm writes `imagePullPolicy: IfNotPresent` into the control plane static Pod manifests regardless, the sandbox image still comes from the containerd configuration, and every other Pod keeps its own `imagePullPolicy`. Worker `KubeadmConfigTemplate` objects do not need the field, because a worker `kubeadm join` does not pre-pull images.
-
-  For a new cluster, including the `global` cluster, add the field to the manifest before you apply it. On an existing `KubeadmControlPlane` the field already holds the default `IfNotPresent`, and changing it rolls out every control plane machine. Make the change in the same edit as the `spec.version` change of your next upgrade rather than on its own.
+If each new control plane node stays `NotReady` for about 10 minutes before kubelet starts on a network without Internet access, see [Troubleshoot a Control Plane Node That Waits in kubeadm Preflight](../how-to/troubleshoot-kubeadm-preflight-image-pull-wait.mdx).
