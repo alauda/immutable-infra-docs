@@ -1,0 +1,110 @@
+---
+weight: 31
+title: Troubleshoot a Control Plane Node That Waits in kubeadm Preflight
+queries:
+  - control plane node notready for 10 minutes before kubelet starts
+  - kubeadm preflight pulling images takes 10 minutes air-gapped
+  - kubeadm pause 3.10.1 image pull i/o timeout cloud.alauda.io
+  - imagePullPolicy Never kubeadm preflight KubeadmControlPlane
+---
+
+# Troubleshoot a Control Plane Node That Waits in kubeadm Preflight
+
+This page applies to Huawei DCS, Huawei Cloud Stack, and Bare Metal clusters, including the `global` cluster, whose `KubeadmControlPlane` sets `clusterConfiguration.imageRepository` to `cloud.alauda.io/alauda`. That is the repository of the images preloaded in the Alauda OS image. VMware vSphere clusters pull kubeadm images from your own registry and are not affected.
+
+## Symptoms \{#symptoms}
+
+On a network without Internet access, all of the following are true:
+
+- Each time a control plane node is bootstrapped — at cluster creation, scale-out, rolling upgrade, or machine replacement — the node stays `NotReady` for about 10 minutes before kubelet starts. It then joins the cluster and works normally. Worker nodes are not affected.
+- The kubeadm output on the node shows about 10 minutes between these two lines:
+
+  ```text
+  [preflight] Pulling images required for setting up a Kubernetes cluster
+  [WARNING ImagePull]: failed to pull image cloud.alauda.io/alauda/pause:3.10.1: ... dial tcp <address>:443: i/o timeout
+  ```
+
+To read the kubeadm output, log in to the affected node over SSH and run:
+
+```bash
+sudo journalctl --no-pager | grep -E 'Pulling images required|WARNING ImagePull'
+```
+
+On Huawei Cloud Stack and Bare Metal, cloud-init runs kubeadm, and the same lines are also in `/var/log/cloud-init-output.log`. On Huawei DCS, `systemd-analyze blame` also reports `kubeadm.service` at about 10 minutes.
+
+## Cause \{#cause}
+
+Before kubeadm sets up a control plane node, it pulls the images it needs from `imageRepository` unless they are already on the node. Its list includes a `pause` image with kubeadm's own default tag. That tag can differ from the `pause` image preloaded in the Alauda OS image. For example, kubeadm for Kubernetes 1.34 and 1.35 expects `pause:3.10.1`, while the matching Alauda OS images preload `pause:3.10`, as listed in the [OS Support Matrix](../overview/os-support-matrix.mdx). containerd uses the preloaded `pause` image for every Pod, so the tag kubeadm asks for is never used. kubeadm still tries to pull it from `cloud.alauda.io`.
+
+The wait appears when the node's DNS resolves `cloud.alauda.io` but the network drops outbound traffic without any reply. Every pull attempt then waits for the connection to time out, and kubeadm retries several times. The provider runs kubeadm with `--ignore-preflight-errors=ImagePull`, which turns the final failure into a warning but does not skip the pull. When the name does not resolve, or the network rejects the connection, the pull fails at once and there is no wait.
+
+The wait does not break the cluster: once the pull times out, the node finishes bootstrapping. The cost is time, which adds up across control plane nodes during cluster creation and rolling upgrades.
+
+## Confirm the Cause \{#confirm-the-cause}
+
+On the affected node, list the `pause` image kubeadm expects. Replace `<kubernetes-version>` with the value of `spec.version` in the cluster's `KubeadmControlPlane`, for example `v1.35.6-acp.9`.
+
+```bash
+kubeadm config images list --kubernetes-version <kubernetes-version> \
+  --image-repository cloud.alauda.io/alauda | grep pause
+```
+
+Then list the `pause` images on the node:
+
+```bash
+sudo crictl images | grep pause
+```
+
+This page applies when the first command prints a `pause` tag that the second command does not list. For example, the first command prints `cloud.alauda.io/alauda/pause:3.10.1`, and the second lists only the tag `3.10`. If the node already holds the tag kubeadm expects, the wait has another cause.
+
+## Resolve \{#resolve}
+
+Use either of the following methods:
+
+- If you can change DNS or firewall rules for the node network, [make the pull fail at once](#make-the-pull-fail-at-once). This needs no manifest change and also applies to existing clusters right away.
+- Otherwise, [skip the kubeadm pre-pull](#skip-the-kubeadm-pre-pull) in the `KubeadmControlPlane`. On an existing cluster, this change waits for the next upgrade.
+
+### Make the Pull Fail at Once \{#make-the-pull-fail-at-once}
+
+Ask your network administrator to configure the node network so that nodes do not wait for a connection to `cloud.alauda.io`. Either configuration works:
+
+- The DNS servers used by the nodes do not resolve `cloud.alauda.io`.
+- The firewall rejects outbound connections to `cloud.alauda.io` instead of dropping them.
+
+No manifest change is needed. The change applies to the next control plane node that is bootstrapped.
+
+To verify, run on a node:
+
+```bash
+curl -sS -m 10 -o /dev/null https://cloud.alauda.io/v2/
+```
+
+The command must fail at once with `Could not resolve host` or `Connection refused`. If it waits and then fails with a timeout, the network still drops the traffic.
+
+### Skip the kubeadm Pre-pull \{#skip-the-kubeadm-pre-pull}
+
+:::warning
+Do not change this field on an existing `KubeadmControlPlane` by itself. The field already holds the default value `IfNotPresent`, and any change to it replaces every control plane machine. Make the change only together with the next upgrade, as described below.
+:::
+
+Set `imagePullPolicy: Never` under both `initConfiguration.nodeRegistration` and `joinConfiguration.nodeRegistration` in the `KubeadmControlPlane`. Merge these fields into the existing `spec.kubeadmConfigSpec` and keep all other fields:
+
+```yaml
+spec:
+  kubeadmConfigSpec:
+    initConfiguration:
+      nodeRegistration:
+        imagePullPolicy: Never
+    joinConfiguration:
+      nodeRegistration:
+        imagePullPolicy: Never
+```
+
+This field controls only the kubeadm pre-pull. It is not a kubelet setting and does not change how Pods, including the control plane static Pods, pull images. Worker `KubeadmConfigTemplate` objects do not need the field, because kubeadm does not pre-pull images on worker nodes.
+
+When to make the change:
+
+- **New cluster, including the `global` cluster**: add the field to the manifest before you apply it.
+- **Existing cluster**: during your next upgrade, add the field in the same `KubeadmControlPlane` edit that sets the new `spec.version`. The upgrade guide for your provider, linked from [Upgrading Clusters](../upgrade-cluster/index.mdx), contains that edit.
+
+To verify, run the `journalctl` command from [Symptoms](#symptoms) on the next control plane node that is bootstrapped. The output contains no `[WARNING ImagePull]` line for the `pause` image, and the node starts kubelet without the 10-minute wait.
