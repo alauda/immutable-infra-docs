@@ -699,11 +699,11 @@
       "updated_at": "2026-08-19T06:55:36Z"
     },
     "docs/en/how-to/troubleshoot-kubeadm-preflight-image-pull-wait.mdx": {
-      "sha256": "6808459d34a1eaafaea9ba7ecb05a5bc7d200c9c96b3ce0f181267b0e676b113",
-      "size": 7167,
-      "description": "Troubleshoots a control plane node (including the `global` cluster) on Huawei DCS, Huawei Cloud Stack, Bare Metal, or VMware vSphere that stays `NotReady` for about 10 minutes before kubelet starts on a network without Internet access. Explains the cause: kubeadm preflight pre-pulls its own default `pause` tag (for example `pause:3.10.1` for Kubernetes 1.34 and 1.35) from `cloud.alauda.io/alauda`, the Alauda OS image preloads a different tag, and when the name resolves but outbound traffic is silently dropped the pull waits for its timeouts; `--ignore-preflight-errors=ImagePull` only demotes the failure. Shows how to confirm the tag mismatch. Gives two fixes: make the pull fail at once through DNS or a rejecting firewall, or set `nodeRegistration.imagePullPolicy: Never` in the `KubeadmControlPlane` init and join configuration, together with the next `spec.version` change on an existing cluster to avoid an extra rollout. On VMware vSphere it applies only when `imageRepository` is `cloud.alauda.io/alauda`.",
+      "sha256": "04a50104cd2914f2d337d10cbb2f110744d05299310a4086bbea03479c518f74",
+      "size": 6892,
+      "description": "Troubleshoots a control plane node (including the `global` cluster) on Huawei DCS, Huawei Cloud Stack, Bare Metal, or VMware vSphere that stays `NotReady` for about 10 minutes before kubelet starts on a network without Internet access. Explains the cause: kubeadm preflight pre-pulls its own default `pause` tag (for example `pause:3.10.1` for Kubernetes 1.34 and 1.35) from `cloud.alauda.io/alauda`, the Alauda OS image preloads a different tag, and when the name resolves but outbound traffic is silently dropped the pull waits for its timeouts; `--ignore-preflight-errors=ImagePull` only demotes the failure. Shows how to confirm the tag mismatch. Gives two fixes: make the pull fail at once through DNS or a rejecting firewall, or set `nodeRegistration.imagePullPolicy: Never` in the `KubeadmControlPlane` init and join configuration, together with the next `spec.version` change on an existing cluster to avoid an extra rollout.",
       "generation_method": "ai_agent_reading",
-      "updated_at": "2026-12-01T08:55:53Z"
+      "updated_at": "2026-12-01T09:07:32Z"
     },
     "docs/en/how-to/troubleshoot-machine-stuck-deleting.mdx": {
       "sha256": "a95fac846c98dfb8b633b67a33e0c5f89de26db20512986656b8b6b5cdd9bf3f",
