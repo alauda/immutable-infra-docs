@@ -10,7 +10,10 @@ queries:
 
 # Troubleshoot a Control Plane Node That Waits in kubeadm Preflight
 
-This page applies to Huawei DCS, Huawei Cloud Stack, and Bare Metal clusters, including the `global` cluster, whose `KubeadmControlPlane` sets `clusterConfiguration.imageRepository` to `cloud.alauda.io/alauda`. That is the repository of the images preloaded in the Alauda OS image. VMware vSphere clusters pull kubeadm images from your own registry and are not affected.
+This page applies to clusters, including the `global` cluster, whose `KubeadmControlPlane` sets `clusterConfiguration.imageRepository` to `cloud.alauda.io/alauda`, the repository of the images preloaded in the Alauda OS image:
+
+- Huawei DCS, Huawei Cloud Stack, and Bare Metal clusters use this value.
+- VMware vSphere clusters are affected when `imageRepository` is set to this value. When it points to a registry that the nodes reach, such as the `<image_registry>/tkestack` in the VMware vSphere manifests, the pull returns at once and there is no wait.
 
 ## Symptoms \{#symptoms}
 
@@ -30,13 +33,13 @@ To read the kubeadm output, log in to the affected node over SSH and run:
 sudo journalctl --no-pager | grep -E 'Pulling images required|WARNING ImagePull'
 ```
 
-On Huawei Cloud Stack and Bare Metal, cloud-init runs kubeadm, and the same lines are also in `/var/log/cloud-init-output.log`. On Huawei DCS, `systemd-analyze blame` also reports `kubeadm.service` at about 10 minutes.
+On Huawei Cloud Stack, Bare Metal, and VMware vSphere, cloud-init runs kubeadm, and the same lines are also in `/var/log/cloud-init-output.log`. On Huawei DCS, `systemd-analyze blame` also reports `kubeadm.service` at about 10 minutes.
 
 ## Cause \{#cause}
 
 Before kubeadm sets up a control plane node, it pulls the images it needs from `imageRepository` unless they are already on the node. Its list includes a `pause` image with kubeadm's own default tag. That tag can differ from the `pause` image preloaded in the Alauda OS image. For example, kubeadm for Kubernetes 1.34 and 1.35 expects `pause:3.10.1`, while the matching Alauda OS images preload `pause:3.10`, as listed in the [OS Support Matrix](../overview/os-support-matrix.mdx). containerd uses the preloaded `pause` image for every Pod, so the tag kubeadm asks for is never used. kubeadm still tries to pull it from `cloud.alauda.io`.
 
-The wait appears when the node's DNS resolves `cloud.alauda.io` but the network drops outbound traffic without any reply. Every pull attempt then waits for the connection to time out, and kubeadm retries several times. The provider runs kubeadm with `--ignore-preflight-errors=ImagePull`, which turns the final failure into a warning but does not skip the pull. When the name does not resolve, or the network rejects the connection, the pull fails at once and there is no wait.
+The wait appears when the node's DNS resolves `cloud.alauda.io` but the network drops outbound traffic without any reply. Every pull attempt then waits for the connection to time out, and kubeadm retries several times. On Huawei DCS, Huawei Cloud Stack, and Bare Metal, the provider runs kubeadm with `--ignore-preflight-errors=ImagePull`; the VMware vSphere manifests set `ImagePull` in `ignorePreflightErrors`. This setting turns the final failure into a warning but does not skip the pull. When the name does not resolve, or the network rejects the connection, the pull fails at once and there is no wait.
 
 The wait does not break the cluster: once the pull times out, the node finishes bootstrapping. The cost is time, which adds up across control plane nodes during cluster creation and rolling upgrades.
 
