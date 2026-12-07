@@ -720,6 +720,7 @@ A successfully created cluster shows:
 | Reprovision never completes; `MachineInventory.status.plan.state=Failed` | `elemental upgrade` failed (registry unreachable, TLS, disk full). | Plan secret `failed-output` field; host serial console. |
 | `BaremetalCluster` uses `Internal`, but the VIP is not reachable | `vrid` collides with another cluster; VIP is not in the control-plane L2 domain; VRRP or gratuitous ARP is blocked; IPVS or required sysctls are unavailable. | Alive Pods, `ip addr show`, `ipvsadm -Ln`, and the two required sysctl keys on a control-plane host. |
 | `BaremetalCluster` uses `External`, but the endpoint is not reachable | Listener, backend membership, TLS passthrough, health check, route, DNS, or certificate SAN is incorrect. | Load balancer configuration, HTTPS `/healthz` per backend, and ACP workload-cluster port requirements. |
+| On a network without Internet access, each new control-plane node stays `NotReady` for about 10 minutes before kubelet starts | kubeadm tries to pull an unused `pause` image, and the network drops the connection instead of rejecting it. | [Troubleshoot a Control Plane Node That Waits in kubeadm Preflight](../how-to/troubleshoot-kubeadm-preflight-image-pull-wait.mdx). |
 
 For the full operator-side state machine reference (every condition reason and recovery action), see [Provider Overview → clean / reprovision plans](../overview/providers/bare-metal.mdx#clean-reprovision).
 

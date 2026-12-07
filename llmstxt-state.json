@@ -552,25 +552,25 @@
       "updated_at": "2026-05-16T06:24:44Z"
     },
     "docs/en/create-cluster/bare-metal.mdx": {
-      "sha256": "25a4bd641de53ba1840127c5a22f1c9a53e633b5c78a3831a5a9f12061654c91",
-      "size": 61090,
+      "sha256": "4ceea11d57752872f618ba3d8d530372f36d0970b2bd25fac64e38a15316f089",
+      "size": 61464,
       "description": "YAML-only workflow (no Fleet Essentials UI) for creating bare-metal workload clusters with the Elemental-based Bare Metal Infrastructure Provider: import the paired `baremetal-base-image`/`baremetal-base-image-iso` from the OS archive with `ctr`, add every `Machine.spec.version` to the initially empty `elemental-image-catalog`, then meet the prerequisites — a stage-by-stage network table (DNS, NTP, registration and plan polling on the platform HTTPS port, registry `11443`, control-plane `6443`, and cluster-internal traffic including the Kube-OVN Geneve tunnel), a first-boot firmware-level clock gate, the install device, residual `COS_*` label cleanup, and the `emulate-tpm` decision. Apply `MachineRegistration` and `SeedImage` — sizing `COS_STATE` above the 8 GiB Elemental default before the first install — so booted hosts register as `MachineInventory`, optionally prepare managed data disks, then apply per-role `MachineInventoryPool`, `BaremetalCluster` (`Internal` Alive VIP with `vrid`, or `External` LoadBalancer), `BaremetalMachineTemplate`, `KubeadmControlPlane`, `Cluster`, and the worker `MachineDeployment` — all in `cpaas-system`. Includes placeholder sourcing, verification commands, and a condition-reason failure-mode table.",
       "generation_method": "ai_agent_reading",
-      "updated_at": "2026-10-26T07:33:39Z"
+      "updated_at": "2026-12-01T08:39:23Z"
     },
     "docs/en/create-cluster/huawei-cloud-stack.mdx": {
-      "sha256": "35b55cc466af4a4d1557e5a3931a2ffde9cfc0dcb53c115bcfa9755a1fea02e5",
-      "size": 51271,
+      "sha256": "14febd3af62d0991179d60a20124e581aaf79b2aafbe2751d3a5fe223f018be8",
+      "size": 51536,
       "description": "Creating Cluster API workload clusters on Huawei Cloud Stack through both a 6-step web UI wizard (Basic Info, Networking, Infrastructure, Control Plane Node Pool, Worker Node Pools, Review — requires Fleet Essentials `1.0.2`+, HCS provider `v1.0.3`+, and a `cpaas.io/os-release` ConfigMap registered per Alauda OS image) and YAML: HCS credential `Secret`, `HCSMachineConfigPool` (hostnames, subnets, static IPs), `HCSMachineTemplate` (`imageName`/`flavorName`/`availabilityZone`, root and data volumes), a hardened `KubeadmControlPlane`, `HCSCluster` (provider-created Hybrid Load Balancing ELB with `vipAddress` plus two-IP L4/L7 virsubnet lists, optional `controlPlaneHA` server-group anti-affinity, VPC, subnet inventory, security group), and the `Cluster` with `cpaas.io/kube-ovn-join-cidr` and `cluster-type: HCS`, ending with kubectl and `ControlPlaneHAReady` verification.",
       "generation_method": "ai_agent_reading",
-      "updated_at": "2026-10-26T07:33:39Z"
+      "updated_at": "2026-12-01T08:39:23Z"
     },
     "docs/en/create-cluster/huawei-dcs.mdx": {
-      "sha256": "87c271d5fc877e78dc7b25b4a270849cd63a953be5711371c2c97964663fa92c",
-      "size": 57624,
+      "sha256": "25878c17cdfdace0c78bb263baee71c272099fb6e88b0c05b587d4ece9f5529a",
+      "size": 57889,
       "description": "Creating Kubernetes clusters on Huawei DCS through the web UI and YAML manifests. Covers prerequisites (provider plugins, VM template, DCS API and Ignition ISO upload connectivity, workload-cluster image registry, and planning node labels, annotations, and taints for node pools), the control plane endpoint modes - an external LoadBalancer VIP (an IP address; domain names are not supported for the cluster endpoint) or DCS Provider `v1.0.22+` with ACP `v4.4+` Self-built VIP with its IPv4 VIP/VRID/interface constraints - workload cluster naming (never `global` or the `global-` prefix), resolving placeholder values from the `global` cluster and magic tokens, persistent disks and additional NICs, DRS control-plane HA, bootstrap and `alive` verification, single-control-plane behavior, required Cluster annotations, how the encryption provider configuration is delivered, and troubleshooting.",
       "generation_method": "ai_agent_reading",
-      "updated_at": "2026-10-26T07:33:39Z"
+      "updated_at": "2026-12-01T08:39:23Z"
     },
     "docs/en/create-cluster/index.mdx": {
       "sha256": "8dc52cc209252f9d6399633850e5e13865b79c2ec7dbcd114cbddd454bd1fa5a",
@@ -580,11 +580,11 @@
       "updated_at": "2026-10-15T04:32:00Z"
     },
     "docs/en/create-cluster/vmware-vsphere.mdx": {
-      "sha256": "ad0133a21bdf902c0320a911f4f305aca3da9c8d7b6aab0ac75d23f482dcb033",
-      "size": 104084,
+      "sha256": "26a98594bcece738577a711453a3707a8e9ace73b772f328d08fe942431342bd",
+      "size": 104350,
       "description": "End-to-end YAML workflow for creating a VMware vSphere workload cluster from the ACP `global` cluster, validated against provider `v1.0.17`. Opens with a Provider Requirements section listing the fixed-IP admission rules the install and upgrade pages both link to. Documents the two control plane endpoint modes: an external LoadBalancer, which the baseline uses by leaving `spec.controlPlaneLoadBalancer` absent, and the provider-managed Self-built VIP (`type: internal`, Alive with keepalived and IPVS) including its write-once field, `vrid`, `interface`, VIP-collision rules, and the rule that only a cluster created on `v1.0.17` with ACP `v4.4+` can use it. Then walks the numbered manifest set from `00-namespace.yaml` to `30-workers-md-0.yaml`, covering the vCenter credential Secret, `ClusterResourceSet`-delivered vSphere CPI, machine config pools, `KubeadmControlPlane` and `MachineDeployment`, plus provider-managed fields on your manifests, verification, an admission-rejection message map, and creation-time topology variants for the Self-built VIP, a second NIC, failure domains, persistent versus ephemeral disks, SCSI unit pinning, and pod-log relocation.",
       "generation_method": "ai_agent_reading",
-      "updated_at": "2026-10-26T07:33:39Z"
+      "updated_at": "2026-12-01T08:55:53Z"
     },
     "docs/en/global/disaster_recovery.mdx": {
       "sha256": "57d1777a6bf4947d3cb6f563a25ffae493baaebf1243bcfc8611d03de5f01fa8",
@@ -697,6 +697,13 @@
       "description": "Recovery for an ACP-built workload cluster whose top-level `Cluster` CR stays in `Phase: Deleting` indefinitely after every provider `Machine` CR and IaaS VM is already gone, because the `capi.cpaas.io/imported` finalizer is never released on the `global` cluster. Applies to DCS, HCS, vSphere, bare-metal, and SSH UPI clusters. Explains how to tell an ACP-built cluster (both `spec.infrastructureRef` and `spec.controlPlaneRef` set) from an imported Third-party Cluster, which the workaround must not be used on, and the two zero-remaining-resource checks required before patching `metadata.finalizers` to `null`.",
       "generation_method": "ai_agent_reading",
       "updated_at": "2026-08-19T06:55:36Z"
+    },
+    "docs/en/how-to/troubleshoot-kubeadm-preflight-image-pull-wait.mdx": {
+      "sha256": "04a50104cd2914f2d337d10cbb2f110744d05299310a4086bbea03479c518f74",
+      "size": 6892,
+      "description": "Troubleshoots a control plane node (including the `global` cluster) on Huawei DCS, Huawei Cloud Stack, Bare Metal, or VMware vSphere that stays `NotReady` for about 10 minutes before kubelet starts on a network without Internet access. Explains the cause: kubeadm preflight pre-pulls its own default `pause` tag (for example `pause:3.10.1` for Kubernetes 1.34 and 1.35) from `cloud.alauda.io/alauda`, the Alauda OS image preloads a different tag, and when the name resolves but outbound traffic is silently dropped the pull waits for its timeouts; `--ignore-preflight-errors=ImagePull` only demotes the failure. Shows how to confirm the tag mismatch. Gives two fixes: make the pull fail at once through DNS or a rejecting firewall, or set `nodeRegistration.imagePullPolicy: Never` in the `KubeadmControlPlane` init and join configuration, together with the next `spec.version` change on an existing cluster to avoid an extra rollout.",
+      "generation_method": "ai_agent_reading",
+      "updated_at": "2026-12-01T09:07:32Z"
     },
     "docs/en/how-to/troubleshoot-machine-stuck-deleting.mdx": {
       "sha256": "a95fac846c98dfb8b633b67a33e0c5f89de26db20512986656b8b6b5cdd9bf3f",

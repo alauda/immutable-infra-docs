@@ -1014,3 +1014,5 @@ After creating a cluster:
 ## Troubleshooting
 
 If the cluster reaches `Provisioned` but never becomes Ready — for example, workload nodes stay `NotReady` because the CNI is not deployed — see [Troubleshoot a Workload Cluster Stuck in Provisioned](../how-to/troubleshoot-cluster-not-ready.mdx).
+
+If each new control plane node stays `NotReady` for about 10 minutes before kubelet starts on a network without Internet access, see [Troubleshoot a Control Plane Node That Waits in kubeadm Preflight](../how-to/troubleshoot-kubeadm-preflight-image-pull-wait.mdx).
